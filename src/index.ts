@@ -2411,11 +2411,29 @@ app.get("/mcp", handleSessionRequest);
 app.delete("/mcp", handleSessionRequest);
 
 // Main function to start the server in HTTP mode
+// Main function to start the server
 async function main() {
-  // Run in HTTP mode
-  app.listen(PORT, () => {
-    console.log(`MCP HTTP Server listening on port ${PORT}`);
+  const config = configSchema.parse({
+    SEMANTIC_SCHOLAR_API_KEY: process.env.SEMANTIC_SCHOLAR_API_KEY,
+    WILEY_TDM_CLIENT_TOKEN: process.env.WILEY_TDM_CLIENT_TOKEN,
+    debug: process.env.debug === "true",
   });
+
+  const server = createServer({ config });
+
+  const transportType = process.env.TRANSPORT || "stdio";
+
+  if (transportType === "http") {
+    // Run in HTTP mode
+    app.listen(PORT, () => {
+      console.log(`MCP HTTP Server listening on port ${PORT}`);
+    });
+  } else {
+    // Run in stdio mode
+    const stdioTransport = new StdioServerTransport();
+    await server.connect(stdioTransport);
+    console.error("MCP Server running in stdio mode");
+  }
 }
 
 // Start the server
